@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Profissional - Impressão 3D</title>
+
+<style>
+:root{
+    --primary:#4f46e5;
+    --bg:#0f172a;
+    --card:#1e293b;
+    --text:#f1f5f9;
+    --accent:#22c55e;
+}
+
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:500px;
+}
+
+.card{
+    background:var(--card);
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.3);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+label{
+    font-size:13px;
+    font-weight:bold;
+}
+
+input{
+    width:100%;
+    padding:8px;
+    margin:5px 0 15px 0;
+    border-radius:8px;
+    border:none;
+    outline:none;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:8px;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.btn-primary{background:var(--primary); color:white;}
+.btn-success{background:var(--accent); color:white;}
+.btn-danger{background:#ef4444; color:white;}
+
+.resultado{
+    margin-top:15px;
+    padding:15px;
+    background:#334155;
+    border-radius:10px;
+}
+
+.resultado p{
+    margin:5px 0;
+}
+
+.history{
+    margin-top:20px;
+}
+
+.history-item{
+    background:#334155;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:8px;
+    font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+<h2>Calculadora 3D Pro</h2>
+
+<label>Filamento (g)</label>
+<input type="number" id="gramas" step="0.01">
+
+<label>Preço KG (R$)</label>
+<input type="number" id="precoKg" step="0.01">
+
+<label>Potência (Watts)</label>
+<input type="number" id="potencia" step="0.01">
+
+<label>Tempo (horas)</label>
+<input type="number" id="tempo" step="0.01">
+
+<label>Valor kWh (R$)</label>
+<input type="number" id="valorKwh" step="0.01">
+
+<label>Desgaste por hora (R$)</label>
+<input type="number" id="desgasteHora" step="0.01">
+
+<label>Margem (%)</label>
+<input type="number" id="margem" step="0.01">
+
+<button class="btn-primary" onclick="calcular()">Calcular</button>
+<button class="btn-success" onclick="gerarPDF()">Exportar PDF</button>
+<button class="btn-danger" onclick="limparHistorico()">Limpar Histórico</button>
+
+<div class="resultado" id="resultado"></div>
+</div>
+
+<div class="history">
+<h3>Histórico</h3>
+<div id="historico"></div>
+</div>
+
+</div>
+
+<script>
+function calcular(){
+
+let gramas = parseFloat(gramas.value)||0;
+let precoKg = parseFloat(precoKg.value)||0;
+let potencia = parseFloat(potencia.value)||0;
+let tempo = parseFloat(tempo.value)||0;
+let valorKwh = parseFloat(valorKwh.value)||0;
+let desgasteHora = parseFloat(desgasteHora.value)||0;
+let margem = parseFloat(margem.value)||0;
+
+let custoFilamento = gramas * (precoKg/1000);
+let custoEnergia = (potencia/1000)*tempo*valorKwh;
+let custoDesgaste = desgasteHora*tempo;
+let custoTotal = custoFilamento + custoEnergia + custoDesgaste;
+let precoFinal = custoTotal*(1+margem/100);
+
+resultado.innerHTML=`
+<p>Filamento: R$ ${custoFilamento.toFixed(2)}</p>
+<p>Energia: R$ ${custoEnergia.toFixed(2)}</p>
+<p>Desgaste: R$ ${custoDesgaste.toFixed(2)}</p>
+<hr>
+<p><b>Custo Total: R$ ${custoTotal.toFixed(2)}</b></p>
+<p style="color:#22c55e;font-size:18px;">
+<b>Preço Final: R$ ${precoFinal.toFixed(2)}</b></p>
+`;
+
+salvarHistorico(precoFinal,custoTotal);
+}
+
+function salvarHistorico(precoFinal,custoTotal){
+let data = new Date().toLocaleString();
+let item = `${data} | Custo: R$ ${custoTotal.toFixed(2)} | Venda: R$ ${precoFinal.toFixed(2)}`;
+let lista = JSON.parse(localStorage.getItem("historico3d"))||[];
+lista.unshift(item);
+localStorage.setItem("historico3d",JSON.stringify(lista));
+mostrarHistorico();
+}
+
+function mostrarHistorico(){
+let lista = JSON.parse(localStorage.getItem("historico3d"))||[];
+historico.innerHTML="";
+lista.forEach(i=>{
+historico.innerHTML+=`<div class="history-item">${i}</div>`;
+});
+}
+
+function limparHistorico(){
+localStorage.removeItem("historico3d");
+mostrarHistorico();
+}
+
+function gerarPDF(){
+window.print();
+}
+
+mostrarHistorico();
+</script>
+
+</body>
+</html>
